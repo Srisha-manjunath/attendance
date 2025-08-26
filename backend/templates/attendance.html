@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Mark Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+    <div class="container">
+        <h2>Mark Attendance</h2>
+
+        <form id="attendanceForm">
+            <!-- QR Code data input (simulate scanning) -->
+            <label for="qr_data">QR Code Data (Username):</label><br />
+            <input type="text" id="qr_data" name="qr_data" placeholder="Scan or enter QR data" required /><br /><br />
+
+            <!-- Geolocation inputs -->
+            <label>Latitude: <input type="text" id="latitude" name="latitude" readonly required /></label><br />
+            <label>Longitude: <input type="text" id="longitude" name="longitude" readonly required /></label><br /><br />
+
+            <button type="button" onclick="markAttendance()">Submit Attendance</button>
+        </form>
+
+        <br />
+        <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+    </div>
+
+    <script>
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        document.getElementById('latitude').value = position.coords.latitude;
+                        document.getElementById('longitude').value = position.coords.longitude;
+                    },
+                    (error) => {
+                        alert('Error getting location: ' + error.message);
+                    }
+                );
+            } else {
+                alert("Geolocation is not supported by this browser.");
+            }
+        }
+
+        function markAttendance() {
+            const qr_data = document.getElementById('qr_data').value.trim();
+            const latitude = parseFloat(document.getElementById('latitude').value);
+            const longitude = parseFloat(document.getElementById('longitude').value);
+
+            if (!qr_data) {
+                alert('Please enter or scan QR code data.');
+                return;
+            }
+
+            if (!latitude || !longitude) {
+                alert('Location data not available. Please allow location access and refresh.');
+                return;
+            }
+
+            fetch('/mark_attendance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ qr_data, latitude, longitude })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.message){
+                    alert(data.message);
+                } else if(data.error){
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(() => alert('Failed to mark attendance. Try again.'));
+        }
+
+        window.onload = getLocation;
+    </script>
+</body>
+</html>
